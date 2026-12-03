@@ -1,0 +1,163 @@
+-- Heavy Large Above Dragon Only (Standalone Luau Script)
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local LocalPlayer = Players.LocalPlayer
+if not LocalPlayer then
+	Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
+	LocalPlayer = Players.LocalPlayer
+end
+
+local DRAGON_FOLDER_NAME = "StandaloneHeavySkyDragon"
+local oldFolder = workspace:FindFirstChild(DRAGON_FOLDER_NAME)
+if oldFolder then
+	oldFolder:Destroy()
+end
+
+local dragonFolder = Instance.new("Folder")
+dragonFolder.Name = DRAGON_FOLDER_NAME
+dragonFolder.Parent = workspace
+
+-- 크기 & 하늘 높이 조절용 상수
+local DRAGON_SCALE = 2.6
+local SKY_HEIGHT = 34
+local ORBIT_RADIUS = 10
+
+local function S(vec)
+	return vec * DRAGON_SCALE
+end
+
+local function getHrp()
+	local char = LocalPlayer.Character
+	return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+local function makePart(name, size, color, material, transparency)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = S(size)
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.Transparency = transparency or 0
+	p.Anchored = true
+	p.CanCollide = false
+	p.CastShadow = false
+	p.Parent = dragonFolder
+	return p
+end
+
+local rig = nil
+
+local function clearRig()
+	for _, v in ipairs(dragonFolder:GetChildren()) do
+		v:Destroy()
+	end
+	rig = nil
+end
+
+local function ensureRig()
+	if rig and rig.Chest and rig.Chest.Parent then
+		return
+	end
+	clearRig()
+
+	local heavyBody = Color3.fromRGB(28, 32, 46)
+	local heavyArmor = Color3.fromRGB(20, 23, 34)
+	local wingMembrane = Color3.fromRGB(38, 44, 62)
+	local crimsonCore = Color3.fromRGB(255, 52, 48)
+
+	rig = {
+		Chest = makePart("DragonChest", Vector3.new(3.4, 2.2, 4.4), heavyBody, Enum.Material.SmoothPlastic, 0.04),
+		Back = makePart("DragonBack", Vector3.new(2.8, 1.9, 4.6), heavyBody, Enum.Material.SmoothPlastic, 0.04),
+		Neck = makePart("DragonNeck", Vector3.new(2.0, 1.7, 3.2), heavyBody, Enum.Material.SmoothPlastic, 0.05),
+		Head = makePart("DragonHead", Vector3.new(2.3, 1.6, 3.4), heavyArmor, Enum.Material.SmoothPlastic, 0.04),
+		HornLeft = makePart("HornLeft", Vector3.new(0.45, 0.45, 2.5), heavyArmor, Enum.Material.SmoothPlastic, 0.05),
+		HornRight = makePart("HornRight", Vector3.new(0.45, 0.45, 2.5), heavyArmor, Enum.Material.SmoothPlastic, 0.05),
+
+		Spine1 = makePart("Spine1", Vector3.new(0.55, 1.2, 0.9), heavyArmor, Enum.Material.SmoothPlastic, 0.05),
+		Spine2 = makePart("Spine2", Vector3.new(0.55, 1.2, 0.9), heavyArmor, Enum.Material.SmoothPlastic, 0.05),
+		Spine3 = makePart("Spine3", Vector3.new(0.55, 1.1, 0.9), heavyArmor, Enum.Material.SmoothPlastic, 0.05),
+
+		Tail1 = makePart("Tail1", Vector3.new(1.7, 1.4, 3.4), heavyBody, Enum.Material.SmoothPlastic, 0.06),
+		Tail2 = makePart("Tail2", Vector3.new(1.2, 1.0, 3.6), heavyBody, Enum.Material.SmoothPlastic, 0.08),
+		TailTip = makePart("TailTip", Vector3.new(0.75, 0.75, 3.4), heavyArmor, Enum.Material.SmoothPlastic, 0.10),
+
+		LeftArm = makePart("LeftWingArm", Vector3.new(5.6, 0.55, 1.2), heavyArmor, Enum.Material.SmoothPlastic, 0.06),
+		LeftInner = makePart("LeftWingInner", Vector3.new(5.4, 0.25, 4.6), wingMembrane, Enum.Material.SmoothPlastic, 0.12),
+		LeftOuter = makePart("LeftWingOuter", Vector3.new(5.8, 0.20, 3.6), wingMembrane, Enum.Material.SmoothPlastic, 0.16),
+
+		RightArm = makePart("RightWingArm", Vector3.new(5.6, 0.55, 1.2), heavyArmor, Enum.Material.SmoothPlastic, 0.06),
+		RightInner = makePart("RightWingInner", Vector3.new(5.4, 0.25, 4.6), wingMembrane, Enum.Material.SmoothPlastic, 0.12),
+		RightOuter = makePart("RightWingOuter", Vector3.new(5.8, 0.20, 3.6), wingMembrane, Enum.Material.SmoothPlastic, 0.16),
+
+		CoreLeft = makePart("CrimsonCoreLeft", Vector3.new(0.6, 0.6, 0.6), crimsonCore, Enum.Material.Neon, 0.05),
+		CoreRight = makePart("CrimsonCoreRight", Vector3.new(0.6, 0.6, 0.6), crimsonCore, Enum.Material.Neon, 0.05),
+		CoreCenter = makePart("CrimsonCoreCenter", Vector3.new(0.65, 0.65, 0.65), crimsonCore, Enum.Material.Neon, 0.05),
+	}
+end
+
+LocalPlayer.CharacterAdded:Connect(function()
+	clearRig()
+end)
+
+local elapsed = 0
+RunService.RenderStepped:Connect(function(dt)
+	elapsed += dt
+	local hrp = getHrp()
+	if not hrp then
+		if rig then clearRig() end
+		return
+	end
+
+	ensureRig()
+	if not rig then return end
+
+	local skyWave = SKY_HEIGHT + math.sin(elapsed * 1.6) * 2.4
+	local angle = elapsed * 0.45
+	local origin = hrp.Position + Vector3.new(
+		math.cos(angle) * ORBIT_RADIUS,
+		skyWave,
+		math.sin(angle) * ORBIT_RADIUS
+	)
+	local lookTarget = origin + Vector3.new(-math.sin(angle), 0.12, math.cos(angle))
+	local baseCf = CFrame.lookAt(origin, lookTarget)
+
+	local flap = math.sin(elapsed * 3.8) * 0.48
+	local tailWave1 = math.sin(elapsed * 3.2) * 0.22
+	local tailWave2 = math.sin(elapsed * 3.2 - 0.8) * 0.30
+
+	rig.Chest.CFrame = baseCf * CFrame.new(S(Vector3.new(0, 0, -1.8)))
+	rig.Back.CFrame = baseCf * CFrame.new(S(Vector3.new(0, -0.1, 2.0)))
+	rig.Neck.CFrame = baseCf * CFrame.new(S(Vector3.new(0, 0.65, -4.6))) * CFrame.Angles(math.rad(14), 0, 0)
+	rig.Head.CFrame = baseCf * CFrame.new(S(Vector3.new(0, 1.15, -6.8))) * CFrame.Angles(math.rad(-6), 0, 0)
+
+	rig.HornLeft.CFrame = rig.Head.CFrame * CFrame.new(S(Vector3.new(-0.85, 0.75, 0.6))) * CFrame.Angles(math.rad(28), math.rad(10), math.rad(15))
+	rig.HornRight.CFrame = rig.Head.CFrame * CFrame.new(S(Vector3.new(0.85, 0.75, 0.6))) * CFrame.Angles(math.rad(28), math.rad(-10), math.rad(-15))
+
+	rig.Spine1.CFrame = baseCf * CFrame.new(S(Vector3.new(0, 1.35, -2.2))) * CFrame.Angles(math.rad(-20), 0, 0)
+	rig.Spine2.CFrame = baseCf * CFrame.new(S(Vector3.new(0, 1.25, 0.4))) * CFrame.Angles(math.rad(-20), 0, 0)
+	rig.Spine3.CFrame = baseCf * CFrame.new(S(Vector3.new(0, 1.05, 2.8))) * CFrame.Angles(math.rad(-20), 0, 0)
+
+	local t1Cf = baseCf * CFrame.new(S(Vector3.new(0, -0.35, 5.4))) * CFrame.Angles(math.rad(6), tailWave1, 0)
+	rig.Tail1.CFrame = t1Cf
+	local t2Cf = t1Cf * CFrame.new(S(Vector3.new(0, -0.2, 3.3))) * CFrame.Angles(math.rad(5), tailWave2, 0)
+	rig.Tail2.CFrame = t2Cf
+	rig.TailTip.CFrame = t2Cf * CFrame.new(S(Vector3.new(0, -0.15, 3.2))) * CFrame.Angles(math.rad(4), tailWave2 * 1.2, 0)
+
+	local lArmCf = baseCf * CFrame.new(S(Vector3.new(-4.2, 0.35, -2.1))) * CFrame.Angles(0, 0, flap)
+	rig.LeftArm.CFrame = lArmCf
+	rig.LeftInner.CFrame = lArmCf * CFrame.new(S(Vector3.new(0, -0.1, 2.3)))
+	rig.LeftOuter.CFrame = lArmCf * CFrame.new(S(Vector3.new(-5.3, -0.15, 1.6))) * CFrame.Angles(0, math.rad(-18), flap * 0.7)
+
+	local rArmCf = baseCf * CFrame.new(S(Vector3.new(4.2, 0.35, -2.1))) * CFrame.Angles(0, 0, -flap)
+	rig.RightArm.CFrame = rArmCf
+	rig.RightInner.CFrame = rArmCf * CFrame.new(S(Vector3.new(0, -0.1, 2.3)))
+	rig.RightOuter.CFrame = rArmCf * CFrame.new(S(Vector3.new(5.3, -0.15, 1.6))) * CFrame.Angles(0, math.rad(18), -flap * 0.7)
+
+	rig.CoreLeft.CFrame = baseCf * CFrame.new(S(Vector3.new(-1.3, -1.25, -1.0)))
+	rig.CoreRight.CFrame = baseCf * CFrame.new(S(Vector3.new(1.3, -1.25, -1.0)))
+	rig.CoreCenter.CFrame = baseCf * CFrame.new(S(Vector3.new(0, -1.35, -2.3)))
+end)
+
+print("Heavy Large Above Dragon loaded")
